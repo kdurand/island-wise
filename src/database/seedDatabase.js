@@ -12,16 +12,9 @@ export async function seedDatabase(db) {
 
   await db.withExclusiveTransactionAsync(async (tx) => {
     await seedHazards(tx);
-    console.log('Hazards seeded');
-
     await seedLearningModules(tx);
-    console.log('Learning modules seeded');
-
     await seedMissions(tx);
-    console.log('Missions seeded');
-
     await seedAchievements(tx);
-    console.log('Achievements seeded');
   });
 
   console.log('Database seeding completed');
