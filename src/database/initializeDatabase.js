@@ -1,4 +1,5 @@
 import { DATABASE_VERSION } from '../constants/database';
+import { seedDatabase } from './seedDatabase';
 
 import {
   CREATE_TABLES_SQL,
@@ -59,5 +60,6 @@ export async function initializeDatabase(db) {
     console.log('Database migrated to version 2');
   }
 
+  await seedDatabase(db);
   console.log('Database initialised successfully');
 }
