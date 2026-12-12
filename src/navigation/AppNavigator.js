@@ -9,6 +9,9 @@ import PrepareScreen from '../screens/prepare/PrepareScreen';
 import InformationScreen from '../screens/information/InformationScreen';
 import ProgressScreen from '../screens/progress/ProgressScreen';
 
+import HazardModulesScreen from '../screens/learn/HazardModuleScreen';
+import ModuleDetailsScreen from '../screens/learn/ModuleDetailsScreen';
+
 import { COLORS } from '../constants/theme';
 
 const Stack = createStackNavigator();
@@ -89,11 +92,37 @@ function MainTabs() {
 export default function AppNavigator() {
   return (
     <NavigationContainer>
-      <Stack.Navigator>
+      <Stack.Navigator
+        screenOptions={{
+          headerStyle: {
+            backgroundColor: COLORS.surface,
+          },
+          headerTintColor: COLORS.text,
+          headerTitleStyle: {
+            fontWeight: '600',
+          },
+        }}
+      >
         <Stack.Screen
           name="Main"
           component={MainTabs}
           options={{ headerShown: false }}
+        />
+
+        <Stack.Screen
+          name="HazardModules"
+          component={HazardModulesScreen}
+          options={({ route }) => ({
+            title: route.params.hazardName,
+          })}
+        />
+
+        <Stack.Screen
+          name="ModuleDetails"
+          component={ModuleDetailsScreen}
+          options={({ route }) => ({
+            title: route.params.moduleTitle,
+          })}
         />
       </Stack.Navigator>
     </NavigationContainer>
