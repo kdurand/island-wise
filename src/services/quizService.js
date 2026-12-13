@@ -1,6 +1,7 @@
 import { recordQuizAttempt } from "../repositories/quizRepository";
 import { getModuleById } from "../repositories/learningRepository";
 
+import { unlockEligibleAchievements } from "./achievementService";
 import { ACTIVITY_TYPES } from "../constants/gamification";
 import { awardActivityXP } from "./gamificationService";
 
@@ -134,10 +135,14 @@ export async function submitQuizAttempt(
         );
       }
 
+      const newlyUnlockedAchievements =
+        await unlockEligibleAchievements(tx);
+
       submission = {
         attemptId,
         ...result,
         reward,
+        newlyUnlockedAchievements,
       };
     }
   );

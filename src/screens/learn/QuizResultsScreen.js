@@ -11,6 +11,7 @@ import ScreenState from '../../components/ScreenState';
 import PrimaryButton from '../../components/PrimaryButton';
 import SecondaryButton from '../../components/SecondaryButton';
 import RewardFeedback from '../../components/RewardFeedback';
+import AchievementFeedback from '../../components/AchievementFeedback';
 
 import {
   getQuizAttemptById,
@@ -26,7 +27,7 @@ export default function QuizResultsScreen({
   route,
   navigation,
 }) {
-  const { attemptId, reward = null } = route.params;
+  const { attemptId, reward = null, newlyUnlockedAchievements = [] } = route.params;
 
   const db = useSQLiteContext();
   const insets = useSafeAreaInsets();
@@ -60,22 +61,31 @@ export default function QuizResultsScreen({
             attemptData.module_id
           );
 
-          /*==========TO REMOVE=========*/
-          const rewards = await db.getAllAsync(
-            `SELECT *
-            FROM reward_history
-            ORDER BY id ASC`
+          /*=========TO REMOVE==========*/
+          const achievements = await db.getAllAsync(
+            `SELECT
+              a.id,
+              a.title,
+              ua.unlocked_at
+            FROM unlocked_achievements ua
+            JOIN achievements a
+              ON a.id = ua.achievement_id
+            ORDER BY ua.unlocked_at, a.id`
           );
 
-          const xpSummary = await db.getFirstAsync(
-            `SELECT COALESCE(SUM(xp_awarded), 0) AS total_xp
-            FROM reward_history`
+          console.log(
+            'Unlocked achievements:',
+            achievements
           );
 
-          console.log('Assessment attempt:', attemptData);
-          console.log('Reward history:', rewards);
-          console.log('XP summary:', xpSummary);
-          /*==========TO REMOVE=========*/
+          console.log(
+            'Newly unlocked achievements:',
+            newlyUnlockedAchievements.map(
+              achievement => achievement.id
+            )
+          );
+          /*=========TO REMOVE==========*/
+
           if (!moduleData) {
             throw new Error('Learning module not found');
           }
@@ -192,6 +202,8 @@ export default function QuizResultsScreen({
         </View>
 
         <RewardFeedback reward={reward} />
+
+        <AchievementFeedback achievements={newlyUnlockedAchievements}/>
 
         <View style={styles.answerSummary}>
           <View style={styles.statCard}>

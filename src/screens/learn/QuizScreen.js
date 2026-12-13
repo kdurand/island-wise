@@ -56,6 +56,7 @@ export default function QuizScreen({
   const submissionLock = useRef(false);
   const savedAttemptId = useRef(null);
   const savedReward = useRef(null);
+  const savedAchievements = useRef([]);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -158,7 +159,8 @@ export default function QuizScreen({
     if (submissionComplete && savedAttemptId.current !== null) {
       navigation.replace('QuizResults', {
         attemptId: savedAttemptId.current,
-        reward: savedReward.current
+        reward: savedReward.current,
+        newlyUnlockedAchievements: savedAchievements.current
       });
     }
   },[submissionComplete, navigation])
@@ -238,6 +240,7 @@ export default function QuizScreen({
 
         savedAttemptId.current = submission.attemptId;
         savedReward.current = submission.reward;
+        savedAchievements.current = submission.newlyUnlockedAchievements;
 
         setSubmissionComplete(true);
       } catch (err) {
