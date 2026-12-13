@@ -1,6 +1,8 @@
 const MISSION_SUMMARY_SQL = `
   SELECT
     m.*,
+    h.name AS hazard_name,
+    h.icon AS hazard_icon,
     COUNT(mt.id) AS total_tasks,
     COALESCE(SUM(tp.completed), 0) AS completed_tasks,
     CASE
@@ -8,12 +10,24 @@ const MISSION_SUMMARY_SQL = `
         AND COUNT(mt.id) = COALESCE(SUM(tp.completed), 0)
       THEN 1
       ELSE 0
-    END AS completed
+    END AS completed,
+    CASE
+      WHEN EXISTS (
+        SELECT 1
+        FROM reward_history rh
+        WHERE rh.activity_type = 'mission'
+          AND rh.activity_id = m.id
+      )
+      THEN 1
+      ELSE 0
+    END AS rewarded
   FROM missions m
+  JOIN hazards h
+    ON h.id = m.hazard_id
   LEFT JOIN mission_tasks mt
-    ON m.id = mt.mission_id
+    ON mt.mission_id = m.id
   LEFT JOIN task_progress tp
-    ON mt.id = tp.task_id
+    ON tp.task_id = mt.id
 `;
 
 export async function getMissions(db) {
