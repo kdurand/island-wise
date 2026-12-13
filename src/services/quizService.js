@@ -1,6 +1,9 @@
 import { recordQuizAttempt } from "../repositories/quizRepository";
 import { getModuleById } from "../repositories/learningRepository";
 
+import { ACTIVITY_TYPES } from "../constants/gamification";
+import { awardActivityXP } from "./gamificationService";
+
 export function evaluateAnswer(question, selectedOptionId) {
   const selectedOption = question.options.find(
     option => option.id === selectedOptionId
@@ -91,28 +94,53 @@ export async function submitQuizAttempt(
   questions,
   answers
 ) {
-  const module = await getModuleById(db, moduleId);
+  let submission = null;
 
-  if (!module) {
-    throw new Error('Learning module not found');
-  }
+  await db.withExclusiveTransactionAsync(
+    async tx => {
+      const module = await getModuleById(
+        tx,
+        moduleId
+      );
 
-  const result = calculateQuizResult(
-    questions,
-    answers,
-    module.pass_percentage
+      if (!module) {
+        throw new Error('Learning module not found');
+      }
+
+      const result = calculateQuizResult(
+        questions,
+        answers,
+        module.pass_percentage
+      );
+
+      const attemptId = await recordQuizAttempt(
+        tx,
+        {
+          moduleId,
+          correctAnswers: result.correctAnswers,
+          totalQuestions: result.totalQuestions,
+          scorePercentage: result.scorePercentage,
+          passed: result.passed,
+        }
+      );
+
+      let reward = null;
+
+      if (result.passed) {
+        reward = await awardActivityXP(
+          tx,
+          ACTIVITY_TYPES.MODULE,
+          moduleId
+        );
+      }
+
+      submission = {
+        attemptId,
+        ...result,
+        reward,
+      };
+    }
   );
 
-  const attemptId = await recordQuizAttempt(db, {
-    moduleId,
-    correctAnswers: result.correctAnswers,
-    totalQuestions: result.totalQuestions,
-    scorePercentage: result.scorePercentage,
-    passed: result.passed,
-  });
-
-  return {
-    attemptId,
-    ...result,
-  };
+  return submission;
 }

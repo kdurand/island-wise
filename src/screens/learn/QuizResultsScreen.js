@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ScreenState from '../../components/ScreenState';
 import PrimaryButton from '../../components/PrimaryButton';
 import SecondaryButton from '../../components/SecondaryButton';
+import RewardFeedback from '../../components/RewardFeedback';
 
 import {
   getQuizAttemptById,
@@ -25,7 +26,7 @@ export default function QuizResultsScreen({
   route,
   navigation,
 }) {
-  const { attemptId } = route.params;
+  const { attemptId, reward = null } = route.params;
 
   const db = useSQLiteContext();
   const insets = useSafeAreaInsets();
@@ -60,23 +61,20 @@ export default function QuizResultsScreen({
           );
 
           /*==========TO REMOVE=========*/
-          const attempts = await db.getAllAsync(
+          const rewards = await db.getAllAsync(
             `SELECT *
-            FROM quiz_attempts
-            WHERE module_id = ?
-            ORDER BY id ASC`,
-            [attemptData.module_id]
+            FROM reward_history
+            ORDER BY id ASC`
           );
-    
-          const progress = await db.getFirstAsync(
-            `SELECT *
-            FROM v_module_progress
-            WHERE module_id = ?`,
-            [attemptData.module_id]
+
+          const xpSummary = await db.getFirstAsync(
+            `SELECT COALESCE(SUM(xp_awarded), 0) AS total_xp
+            FROM reward_history`
           );
-    
-          console.log('Quiz attempts:', attempts);
-          console.log('Derived module progress:', progress);
+
+          console.log('Assessment attempt:', attemptData);
+          console.log('Reward history:', rewards);
+          console.log('XP summary:', xpSummary);
           /*==========TO REMOVE=========*/
           if (!moduleData) {
             throw new Error('Learning module not found');
@@ -192,6 +190,8 @@ export default function QuizResultsScreen({
             {module.title}
           </Text>
         </View>
+
+        <RewardFeedback reward={reward} />
 
         <View style={styles.answerSummary}>
           <View style={styles.statCard}>

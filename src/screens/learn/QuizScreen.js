@@ -55,6 +55,7 @@ export default function QuizScreen({
 
   const submissionLock = useRef(false);
   const savedAttemptId = useRef(null);
+  const savedReward = useRef(null);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -156,7 +157,8 @@ export default function QuizScreen({
   useEffect(() => {
     if (submissionComplete && savedAttemptId.current !== null) {
       navigation.replace('QuizResults', {
-        attemptId: savedAttemptId.current
+        attemptId: savedAttemptId.current,
+        reward: savedReward.current
       });
     }
   },[submissionComplete, navigation])
@@ -235,6 +237,7 @@ export default function QuizScreen({
         );
 
         savedAttemptId.current = submission.attemptId;
+        savedReward.current = submission.reward;
 
         setSubmissionComplete(true);
       } catch (err) {
