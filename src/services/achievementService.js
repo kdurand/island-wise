@@ -1,6 +1,8 @@
 import { ACHIEVEMENT_CRITERIA } from '../constants/gamification';
 
-import { getLockedAchievements, unlockAchievement } from '../repositories/achievementRepository';
+import {
+  getAchievements, getLockedAchievements, unlockAchievement
+} from '../repositories/achievementRepository';
 
 import { getProgressSummary } from '../repositories/progressRepository';
 
@@ -102,4 +104,30 @@ export async function unlockEligibleAchievements(db) {
   }
 
   return newlyUnlocked;
+}
+
+export async function getAchievementCollection(
+  db,
+  progress = null
+) {
+  const achievements = await getAchievements(db);
+
+  const currentProgress =
+    progress ?? await getProgressSummary(db);
+
+  return achievements.map(achievement => {
+    const evaluation = evaluateAchievement(
+      achievement,
+      currentProgress
+    );
+
+    const unlocked = achievement.unlocked === 1;
+
+    return {
+      ...evaluation,
+      progressPercentage: unlocked
+        ? 100
+        : evaluation.progressPercentage,
+    };
+  });
 }
