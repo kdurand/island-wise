@@ -8,6 +8,7 @@ import LearnScreen from '../screens/learn/LearnScreen';
 import PrepareScreen from '../screens/prepare/PrepareScreen';
 import InformationScreen from '../screens/information/InformationScreen';
 import ProgressScreen from '../screens/progress/ProgressScreen';
+import QuizScreen from '../screens/learn/QuizScreen';
 
 import HazardModulesScreen from '../screens/learn/HazardModuleScreen';
 import ModuleDetailsScreen from '../screens/learn/ModuleDetailsScreen';
@@ -123,6 +124,12 @@ export default function AppNavigator() {
           options={({ route }) => ({
             title: route.params.moduleTitle,
           })}
+        />
+
+        <Stack.Screen
+          name="Quiz"
+          component={QuizScreen}
+          options={{title: 'Knowledge Quiz'}}
         />
       </Stack.Navigator>
     </NavigationContainer>
