@@ -97,3 +97,24 @@ export async function setTaskCompleted(db, taskId, completed) {
     [taskId, status, status]
   );
 }
+
+export async function getNextMission(db) {
+  const missions = await getMissions(db);
+
+  const incompleteMissions = missions.filter(
+    mission =>
+      mission.total_tasks > 0 &&
+      mission.completed !== 1
+  );
+
+  const inProgressMission =
+    incompleteMissions.find(
+      mission => mission.completed_tasks > 0
+    );
+
+  return (
+    inProgressMission ??
+    incompleteMissions[0] ??
+    null
+  );
+}
