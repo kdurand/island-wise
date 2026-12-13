@@ -1,3 +1,6 @@
+import { recordQuizAttempt } from "../repositories/quizRepository";
+import { getModuleById } from "../repositories/learningRepository";
+
 export function evaluateAnswer(question, selectedOptionId) {
   const selectedOption = question.options.find(
     option => option.id === selectedOptionId
@@ -79,5 +82,37 @@ export function calculateQuizResult(
     scorePercentage,
     passPercentage,
     passed: scorePercentage >= passPercentage,
+  };
+}
+
+export async function submitQuizAttempt(
+  db,
+  moduleId,
+  questions,
+  answers
+) {
+  const module = await getModuleById(db, moduleId);
+
+  if (!module) {
+    throw new Error('Learning module not found');
+  }
+
+  const result = calculateQuizResult(
+    questions,
+    answers,
+    module.pass_percentage
+  );
+
+  const attemptId = await recordQuizAttempt(db, {
+    moduleId,
+    correctAnswers: result.correctAnswers,
+    totalQuestions: result.totalQuestions,
+    scorePercentage: result.scorePercentage,
+    passed: result.passed,
+  });
+
+  return {
+    attemptId,
+    ...result,
   };
 }

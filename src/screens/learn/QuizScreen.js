@@ -22,7 +22,7 @@ import {
 
 import {
   evaluateAnswer,
-  calculateQuizResult,
+  submitQuizAttempt,
 } from '../../services/quizService';
 
 import {
@@ -50,7 +50,11 @@ export default function QuizScreen({
 
   const [evaluation, setEvaluation] = useState(null);
   const [answers, setAnswers] = useState([]);
-  const [result, setResult] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [submissionComplete, setSubmissionComplete] = useState(false);
+
+  const submissionLock = useRef(false);
+  const savedAttemptId = useRef(null);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -119,10 +123,18 @@ export default function QuizScreen({
   }, [db, moduleId, retryCount]);
 
   const quizInProgress =
-    !result &&
-    (answers.length > 0 || selectedOptionId !== null);
+    !submissionComplete &&
+    (
+      submitting ||
+      answers.length > 0 ||
+      selectedOptionId !== null
+    );
 
   usePreventRemove(quizInProgress, ({ data }) => {
+    if (submissionLock.current) {
+      return;
+    }
+
     Alert.alert(
       'Leave assessment?',
       'Your current quiz progress will be lost.',
@@ -141,8 +153,16 @@ export default function QuizScreen({
     );
   });
 
+  useEffect(() => {
+    if (submissionComplete && savedAttemptId.current !== null) {
+      navigation.replace('QuizResults', {
+        attemptId: savedAttemptId.current
+      });
+    }
+  },[submissionComplete, navigation])
+
   function handleSelectOption(optionId) {
-    if (evaluation || result) {
+    if (evaluation || submitting || submissionComplete) {
       return;
     }
 
@@ -150,7 +170,12 @@ export default function QuizScreen({
   }
 
   function handleCheckAnswer() {
-    if (!selectedOptionId || evaluation || result) {
+    if (
+      !selectedOptionId ||
+      evaluation ||
+      submitting ||
+      submissionComplete
+    ) {
       return;
     }
 
@@ -185,8 +210,12 @@ export default function QuizScreen({
     }
   }
 
-  function handleNextQuestion() {
-    if (!evaluation || result) {
+  async function handleNextQuestion() {
+    if (
+      !evaluation ||
+      submissionLock.current ||
+      submissionComplete
+    ) {
       return;
     }
 
@@ -194,29 +223,37 @@ export default function QuizScreen({
       currentIndex === questions.length - 1;
 
     if (lastQuestion) {
+      submissionLock.current = true;
+      setSubmitting(true);
+
       try {
-        const quizResult = calculateQuizResult(
+        const submission = await submitQuizAttempt(
+          db,
+          moduleId,
           questions,
-          answers,
-          module.pass_percentage
+          answers
         );
 
-        setResult(quizResult);
+        savedAttemptId.current = submission.attemptId;
 
-        console.log('Quiz result:', quizResult);
+        setSubmissionComplete(true);
       } catch (err) {
-        console.error('Failed to calculate result:', err);
+        console.error('Failed to save assessment:', err);
+
+        submissionLock.current = false;
 
         Alert.alert(
-          'Assessment error',
-          'Unable to calculate your result.'
+          'Unable to save assessment',
+          'Your answers have been retained. Please try again.'
         );
+      } finally {
+        setSubmitting(false);
       }
 
       return;
     }
 
-    setCurrentIndex(previous => previous + 1);
+    setCurrentIndex(currentIndex + 1);
     setSelectedOptionId(null);
     setEvaluation(null);
 
@@ -224,14 +261,6 @@ export default function QuizScreen({
       y: 0,
       animated: false,
     });
-  }
-
-  function handleRestartQuiz() {
-    setCurrentIndex(0);
-    setSelectedOptionId(null);
-    setEvaluation(null);
-    setAnswers([]);
-    setResult(null);
   }
 
   if (loading) {
@@ -246,76 +275,6 @@ export default function QuizScreen({
           setRetryCount(previous => previous + 1)
         }
       />
-    );
-  }
-
-  if (result) {
-    return (
-      <View style={styles.container}>
-        <ScrollView
-          contentContainerStyle={styles.resultContent}
-        >
-          <Text style={styles.resultTitle}>
-            Assessment complete
-          </Text>
-
-          <Text
-            style={[
-              styles.resultScore,
-              {
-                color: result.passed
-                  ? COLORS.success
-                  : COLORS.error,
-              },
-            ]}
-          >
-            {Math.round(result.scorePercentage)}%
-          </Text>
-
-          <Text style={styles.resultStatus}>
-            {result.passed
-              ? 'Assessment passed'
-              : 'Passing score not reached'}
-          </Text>
-
-          <Text style={styles.resultDescription}>
-            {result.correctAnswers} of{' '}
-            {result.totalQuestions} answers correct
-          </Text>
-
-          <Text style={styles.resultDescription}>
-            Passing score: {result.passPercentage}%
-          </Text>
-
-          <Text style={styles.temporaryNotice}>
-            Prototype test result. This attempt has
-            not been saved.
-          </Text>
-        </ScrollView>
-
-        <View
-          style={[
-            styles.footer,
-            {
-              paddingBottom: Math.max(
-                insets.bottom,
-                SPACING.md
-              ),
-            },
-          ]}
-        >
-          <PrimaryButton
-            title="Try again"
-            icon="refresh-outline"
-            onPress={handleRestartQuiz}
-          />
-
-          <PrimaryButton
-            title="Return to learning"
-            onPress={() => navigation.goBack()}
-          />
-        </View>
-      </View>
     );
   }
 
@@ -422,7 +381,11 @@ export default function QuizScreen({
       >
         <PrimaryButton
           title={buttonTitle}
-          disabled={!selectedOptionId}
+          disabled={
+            !selectedOptionId ||
+            submissionComplete
+          }
+          loading={submitting}
           onPress={
             submitted
               ? handleNextQuestion
@@ -499,39 +462,5 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: COLORS.border,
     gap: SPACING.sm,
-  },
-  resultContent: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: SPACING.lg,
-    gap: SPACING.md,
-  },
-  resultTitle: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: COLORS.text,
-    textAlign: 'center',
-  },
-  resultScore: {
-    fontSize: 64,
-    fontWeight: 'bold',
-  },
-  resultStatus: {
-    fontSize: 20,
-    fontWeight: '600',
-    color: COLORS.text,
-    textAlign: 'center',
-  },
-  resultDescription: {
-    fontSize: 16,
-    color: COLORS.textSecondary,
-    textAlign: 'center',
-  },
-  temporaryNotice: {
-    fontSize: 13,
-    color: COLORS.textSecondary,
-    textAlign: 'center',
-    marginTop: SPACING.lg,
-  },
+  }
 });

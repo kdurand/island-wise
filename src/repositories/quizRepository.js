@@ -73,3 +73,12 @@ export async function getQuizAttempts(db, moduleId) {
     [moduleId]
   );
 }
+
+export async function getQuizAttemptById(db, attemptId) {
+  return await db.getFirstAsync(
+    `SELECT *
+     FROM quiz_attempts
+     WHERE id = ?`,
+    [attemptId]
+  );
+}

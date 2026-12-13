@@ -12,6 +12,7 @@ import QuizScreen from '../screens/learn/QuizScreen';
 
 import HazardModulesScreen from '../screens/learn/HazardModuleScreen';
 import ModuleDetailsScreen from '../screens/learn/ModuleDetailsScreen';
+import QuizResultsScreen from '../screens/learn/QuizResultsScreen';
 
 import { COLORS } from '../constants/theme';
 
@@ -130,6 +131,12 @@ export default function AppNavigator() {
           name="Quiz"
           component={QuizScreen}
           options={{title: 'Knowledge Quiz'}}
+        />
+
+        <Stack.Screen
+          name='QuizResults'
+          component={QuizResultsScreen}
+          options={{title: 'Quiz Results'}}
         />
       </Stack.Navigator>
     </NavigationContainer>
