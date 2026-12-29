@@ -1,12 +1,13 @@
 import { DATABASE_VERSION } from '../constants/database';
 import { seedDatabase } from './seedDatabase';
+import { runMigrations } from './runMigrations';
 
 import {
   CREATE_TABLES_SQL,
   CREATE_VIEWS_SQL,
 } from './schema';
 
-import { migrateToVersion2 } from './migrations';
+import { MIGRATIONS } from './migrations';
 
 export async function initializeDatabase(db) {
   await db.execAsync(`
@@ -46,18 +47,8 @@ export async function initializeDatabase(db) {
     console.log(
       `Database created at version ${DATABASE_VERSION}`
     );
-  } else if (currentVersion < 2) {
-    await db.withExclusiveTransactionAsync(
-      async (transaction) => {
-        await migrateToVersion2(transaction);
-
-        await transaction.execAsync(
-          'PRAGMA user_version = 2'
-        );
-      }
-    );
-
-    console.log('Database migrated to version 2');
+  } else if (currentVersion < DATABASE_VERSION) {
+    await runMigrations(db, currentVersion, DATABASE_VERSION, MIGRATIONS);
   }
 
   await seedDatabase(db);

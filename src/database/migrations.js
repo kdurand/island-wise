@@ -28,3 +28,7 @@ export async function migrateToVersion2(db) {
 
   await db.execAsync(CREATE_VIEWS_SQL);
 }
+
+export const MIGRATIONS = {
+  2: migrateToVersion2,
+};
